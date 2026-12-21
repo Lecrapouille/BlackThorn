@@ -15,6 +15,8 @@
 #include "../BlackThorn.hpp"
 
 #include <SFML/Network.hpp>
+
+#include <optional>
 #include <iostream>
 #include <sstream>
 
@@ -409,7 +411,13 @@ bool VisualizerClient::connect(std::string const& p_host, uint16_t p_port)
 
     m_socket = std::make_unique<sf::TcpSocket>();
 
-    if (m_socket->connect(p_host, p_port) != sf::Socket::Done)
+    // SFML 3 has no IpAddress from a string: resolve it first.
+#if SFML_VERSION_MAJOR >= 3
+    std::optional<sf::IpAddress> const address = sf::IpAddress::resolve(p_host);
+    if (!address || m_socket->connect(*address, p_port) != sf::Socket::Status::Done)
+#else
+    if (m_socket->connect(p_host, p_port) != sf::Socket::Status::Done)
+#endif
     {
         std::cerr << "VisualizerClient: Failed to connect to " << p_host << ":"
                   << p_port << std::endl;
@@ -472,7 +480,7 @@ bool VisualizerClient::send(std::string const& p_message)
     sf::Socket::Status status =
         m_socket->send(p_message.data(), p_message.size());
 
-    if (status != sf::Socket::Done)
+    if (status != sf::Socket::Status::Done)
     {
         std::cerr << "VisualizerClient: Send failed, disconnecting"
                   << std::endl;

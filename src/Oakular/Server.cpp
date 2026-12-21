@@ -36,7 +36,7 @@ bool Server::start(uint16_t const p_port)
     m_listener->setBlocking(false);
 
     // Bind to port
-    if (m_listener->listen(int(m_port)) != sf::Socket::Done)
+    if (m_listener->listen(static_cast<unsigned short>(m_port)) != sf::Socket::Status::Done)
     {
         std::cerr << "Failed to bind to port " << int(m_port) << std::endl;
         m_listener.reset();
@@ -134,10 +134,16 @@ void Server::update()
     {
         m_client_socket = std::make_unique<sf::TcpSocket>();
 
-        if (m_listener->accept(*m_client_socket) == sf::Socket::Done)
+        if (m_listener->accept(*m_client_socket) == sf::Socket::Status::Done)
         {
-            std::cout << "Client connected: "
-                      << m_client_socket->getRemoteAddress() << ":"
+            // SFML 3 gives an optional address.
+#if SFML_VERSION_MAJOR >= 3
+            auto const address = m_client_socket->getRemoteAddress();
+            std::string const host = address ? address->toString() : "?";
+#else
+            std::string const host = m_client_socket->getRemoteAddress().toString();
+#endif
+            std::cout << "Client connected: " << host << ":"
                       << m_client_socket->getRemotePort() << std::endl;
 
             m_client_socket->setBlocking(false);
@@ -163,7 +169,7 @@ void Server::update()
         sf::Socket::Status status =
             m_client_socket->receive(buffer, sizeof(buffer), received);
 
-        if (status == sf::Socket::Done)
+        if (status == sf::Socket::Status::Done)
         {
             m_receive_buffer.append(buffer, received);
 
@@ -212,7 +218,7 @@ void Server::update()
                 }
             }
         }
-        else if (status == sf::Socket::Disconnected)
+        else if (status == sf::Socket::Status::Disconnected)
         {
             std::cout << "Client disconnected" << std::endl;
             m_client_socket.reset();
@@ -223,7 +229,7 @@ void Server::update()
             m_node_states.clear();
             m_states_updated = false;
         }
-        // sf::Socket::NotReady is normal in non-blocking mode
+        // sf::Socket::Status::NotReady is normal in non-blocking mode
     }
 }
 
