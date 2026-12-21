@@ -25,6 +25,13 @@ ifeq ($(TARGET_OS),Emscripten)
             --exclude-file '*Makefile' --exclude-file '*.mk' \
             -sFORCE_FILESYSTEM=1 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1 -sGL_ENABLE_GET_PROC_ADDRESS
     endif
+else ifeq ($(TARGET_OS),Darwin)
+    Oakular.PKG_CONFIG := glfw3 glew
+    Oakular.LDFLAGS := -framework OpenGL
+else ifeq ($(TARGET_OS),Windows)
+    # No gl.pc in MSYS2: OpenGL comes with Windows.
+    Oakular.PKG_CONFIG := glfw3 glew
+    Oakular.LIBS := -lopengl32
 else
     Oakular.PKG_CONFIG := glfw3 glew gl
 endif
