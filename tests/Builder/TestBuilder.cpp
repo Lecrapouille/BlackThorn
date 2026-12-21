@@ -918,7 +918,8 @@ BehaviorTree:
           name: Step2
 )";
 
-    std::string filename = "/tmp/test_tree.yaml";
+    // The temporary folder of the system: Windows has no /tmp.
+    std::string filename = (std::filesystem::temp_directory_path() / "test_tree.yaml").string();
     std::ofstream file(filename);
     file << yaml;
     file.close();
