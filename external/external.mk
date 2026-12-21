@@ -17,6 +17,17 @@ rapidyaml.CMAKE_ARGS := -DRYML_BUILD_SHARED_LIBS=OFF -DRYML_BUILD_TESTS=OFF \
     -DRYML_BUILD_BENCHMARKS=OFF -DRYML_BUILD_API=OFF
 rapidyaml.LIBRARIES := ryml
 
+### OpenGL of a desktop window: a pkg-config package on Linux only.
+ifeq ($(TARGET_OS),Darwin)
+    OPENGL_PKG_CONFIG := glfw3 glew
+    OPENGL_LDFLAGS := -framework OpenGL
+else ifeq ($(TARGET_OS),Windows)
+    OPENGL_PKG_CONFIG := glfw3 glew
+    OPENGL_LIBS := -lopengl32
+else
+    OPENGL_PKG_CONFIG := glfw3 glew gl
+endif
+
 ### Dear ImGui, with the GLFW and OpenGL 3 backends. License: MIT
 imgui.GIT := https://github.com/ocornut/imgui.git
 imgui.VERSION := docking

@@ -22,5 +22,7 @@ Example-Embedded.DEPENDS := oakular
 Example-Embedded.CXXFLAGS := $(oakular.CXXFLAGS)
 Example-Embedded.INSTALL := no
 ifneq ($(TARGET_OS),Emscripten)
-    Example-Embedded.PKG_CONFIG := glfw3 glew gl
+    Example-Embedded.PKG_CONFIG := $(OPENGL_PKG_CONFIG)
+    Example-Embedded.LDFLAGS := $(OPENGL_LDFLAGS)
+    Example-Embedded.LIBS := $(OPENGL_LIBS)
 endif
