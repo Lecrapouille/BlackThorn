@@ -1,0 +1,92 @@
+name: Non regression tests for BlackThorn
+run-name: "Non regression tests on ${{ github.head_ref || github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    tags:
+      - '*'
+  pull_request:
+    branches:
+      - master
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ============================================================================
+  # Linux (SFML 3 on ubuntu-latest; SFML 2 is also supported)
+  # ============================================================================
+  build-linux:
+    name: Build and test on Linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install MyMakefile, the packages and Google Test
+        uses: ./.makefile/.github/actions/setup
+        with:
+          apt: libsfml-dev libglfw3-dev libglew-dev libgl1-mesa-dev libdw-dev
+          gtest: 1.17.0
+
+      - name: Compile BlackThorn and run the non regression tests
+        run: make ci
+
+  # ============================================================================
+  # macOS
+  # ============================================================================
+  build-macos:
+    name: Build and test on macOS
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install MyMakefile, the packages and Google Test
+        uses: ./.makefile/.github/actions/setup
+        with:
+          brew: sfml glfw glew
+          gtest: 1.17.0
+
+      # The make of macOS is GNU Make 3.81: MyMakefile needs the gmake of brew.
+      - name: Compile BlackThorn and run the non regression tests
+        run: gmake ci
+
+  # ============================================================================
+  # Windows (MSYS2, UCRT64)
+  # ============================================================================
+  build-windows:
+    name: Build and test on Windows
+    runs-on: windows-latest
+    # MyMakefile unpacks C:/... archives: without --force-local, the tar of
+    # MSYS2 reads 'C:' as a remote host.
+    env:
+      TAR_OPTIONS: --force-local
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install MyMakefile, the packages and Google Test
+        uses: ./.makefile/.github/actions/setup
+        with:
+          msys2: cmake:p ninja:p sfml:p glfw:p glew:p bc
+          gtest: 1.17.0
+
+      - name: Compile BlackThorn and run the non regression tests
+        run: mingw32-make ci
